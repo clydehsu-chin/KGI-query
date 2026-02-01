@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>凱基投信-銀行通路代號查詢系統</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --kgi-blue: #003366; --kgi-gold: #c5a059; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 10px; background-color: #f0f2f5; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .header { background: var(--kgi-blue); color: white; padding: 15px; border-radius: 10px; margin-bottom: 15px; text-align: center; }
+        .card { background: white; border-radius: 12px; padding: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-bottom: 15px; }
+        label { font-weight: bold; display: block; margin-bottom: 5px; color: var(--kgi-blue); }
+        select { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; margin-bottom: 15px; appearance: none; background: url('data:image/svg+xml;charset=US-ASCII,<svg%20xmlns%3D"http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg"%20width%3D"292.4"%20height%3D"292.4"><path%20fill%3D"%23003366"%20d%3D"M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z"%2F><%2Fsvg>') no-repeat right 12px center; background-size: 12px; }
+        
+        /* 標籤篩選樣式 */
+        .filter-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+        .tag { padding: 6px 12px; border-radius: 20px; background: #eee; font-size: 14px; cursor: pointer; transition: 0.3s; border: 1px solid #ddd; }
+        .tag.active { background: var(--kgi-blue); color: white; border-color: var(--kgi-blue); }
+        
+        /* 表格樣式 */
+        .result-area { overflow-x: auto; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; background: white; font-size: 14px; }
+        th { background: #f8f9fa; color: var(--kgi-blue); border-bottom: 2px solid var(--kgi-blue); padding: 10px; text-align: left; }
+        td { border-bottom: 1px solid #eee; padding: 12px 10px; }
+        .fund-name { font-weight: bold; color: #333; }
+        .code-box { background: #fff9e6; padding: 4px 8px; border-radius: 4px; font-family: monospace; font-weight: bold; color: #d9534f; border: 1px solid #ffeeba; }
+
+        .btn-screenshot { background: #28a745; color: white; border: none; width: 100%; padding: 15px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .btn-screenshot:active { background: #218838; }
+        .loading { text-align: center; color: #666; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2 style="margin:0">凱基投信標的查詢</h2>
+        <small>實時連動 Google Sheets 資料庫</small>
+    </div>
+
+    <div class="card">
+        <label>1. 選擇銷售銀行</label>
+        <select id="bank-select" onchange="filterData()">
+            <option value="">載入中...</option>
+        </select>
+
+        <label>2. 快捷篩選 (可複選)</label>
+        <div class="filter-group" id="filter-tags">
+            <div class="tag" onclick="toggleTag(this, '後收')">後收 (NA/NB)</div>
+            <div class="tag" onclick="toggleTag(this, '配息')">配息型</div>
+            <div class="tag" onclick="toggleTag(this, 'USD')">美元</div>
+            <div class="tag" onclick="toggleTag(this, 'CNY')">人民幣</div>
+        </div>
+
+        <label>3. 查詢結果</label>
+        <div id="capture-area" class="result-area">
+            <table id="result-table">
+                <thead>
+                    <tr>
+                        <th>標的名稱</th>
+                        <th>下單代號</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="2" style="text-align:center; color:#999;">請先選擇銀行</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <button class="btn-screenshot" onclick="capture()">📸 產生截圖傳送給客戶</button>
+    </div>
+</div>
+
+<script>
+    // 您的 Google Sheets CSV 連結 (自動由 pubhtml 轉為 csv)
+    const sheetUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQPtq_MZP0XovxUIGMOXCdplU4wrs-DOOlsbLYo2jn26slPRLYBUBv7qv31ND2POFcn5INrKQH1_a7S/pub?output=csv";
+    
+    let rawData = [];
+    let activeFilters = new Set();
+
+    // 初始化：抓取資料
+    window.onload = function() {
+        Papa.parse(sheetUrl, {
+            download: true,
+            header: true,
+            complete: function(results) {
+                rawData = results.data;
+                populateBanks();
+            }
+        });
+    };
+
+    // 填入銀行選單
+    function populateBanks() {
+        const select = document.getElementById('bank-select');
+        // 假設您的 CSV 第一欄是「銷售機構」，或動態抓取標題
+        const headers = Object.keys(rawData[0]);
+        // 過濾掉非銀行欄位 (例如基金名稱、幣別等)
+        const banks = headers.slice(5); // 假設前5欄是基金屬性，之後是銀行
+        
+        select.innerHTML = '<option value="">請選擇銀行通路...</option>';
+        banks.forEach(bank => {
+            let opt = document.createElement('option');
+            opt.value = bank;
+            opt.innerHTML = bank;
+            select.appendChild(opt);
+        });
+    }
+
+    function toggleTag(el, type) {
+        el.classList.toggle('active');
+        if (activeFilters.has(type)) activeFilters.delete(type);
+        else activeFilters.add(type);
+        filterData();
+    }
+
+    function filterData() {
+        const bank = document.getElementById('bank-select').value;
+        const tbody = document.querySelector('#result-table tbody');
+        if (!bank) return;
+
+        tbody.innerHTML = '';
+        
+        rawData.forEach(row => {
+            const code = row[bank];
+            const name = row['基金名稱'] || row['主要基金'];
+            
+            // 過濾邏輯：代號不可為空、不可為 X
+            if (!code || code.trim().toUpperCase() === 'X') return;
+
+            // 標籤篩選邏輯
+            if (activeFilters.has('後收') && !name.includes('NA') && !name.includes('NB')) return;
+            if (activeFilters.has('配息') && !name.includes('月配') && !name.includes('季配')) return;
+            if (activeFilters.has('USD') && !name.includes('美元') && !name.includes('R2')) return;
+            if (activeFilters.has('CNY') && !name.includes('人民幣') && !name.includes('R3')) return;
+
+            let tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><div class="fund-name">${name}</div></td>
+                <td><span class="code-box">${code}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        if (tbody.innerHTML === '') {
+            tbody.innerHTML = '<tr><td colspan="2" style="text-align:center;">此條件下無對應標的</td></tr>';
+        }
+    }
+
+    // 截圖功能
+    function capture() {
+        const area = document.getElementById('capture-area');
+        html2canvas(area, { scale: 2 }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `凱基代號查詢_${new Date().getTime()}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+    }
+</script>
+
+</body>
+</html>
