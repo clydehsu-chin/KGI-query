@@ -8,105 +8,117 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         :root { --kgi-blue: #003366; --kgi-gold: #c5a059; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 10px; background-color: #f0f2f5; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; }
-        .header { background: var(--kgi-blue); color: white; padding: 15px; border-radius: 10px; margin-bottom: 15px; text-align: center; }
-        .card { background: white; border-radius: 12px; padding: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-bottom: 15px; }
-        label { font-weight: bold; display: block; margin-bottom: 5px; color: var(--kgi-blue); }
-        select { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; margin-bottom: 15px; appearance: none; background: url('data:image/svg+xml;charset=US-ASCII,<svg%20xmlns%3D"http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg"%20width%3D"292.4"%20height%3D"292.4"><path%20fill%3D"%23003366"%20d%3D"M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z"%2F><%2Fsvg>') no-repeat right 12px center; background-size: 12px; }
+        body { font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 10px; background-color: #f4f7f9; color: #333; line-height: 1.5; }
+        .container { max-width: 500px; margin: 0 auto; }
+        .header { background: var(--kgi-blue); color: white; padding: 20px 15px; border-radius: 12px; margin-bottom: 15px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 8px 16px rgba(0,0,0,0.05); margin-bottom: 15px; border: 1px solid #e1e4e8; }
+        label { font-weight: 700; display: block; margin-bottom: 8px; color: var(--kgi-blue); font-size: 1.1rem; }
+        select { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; margin-bottom: 20px; background-color: #fff; cursor: pointer; }
+        select:focus { border-color: var(--kgi-blue); outline: none; }
         
-        /* 標籤篩選樣式 */
-        .filter-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
-        .tag { padding: 6px 12px; border-radius: 20px; background: #eee; font-size: 14px; cursor: pointer; transition: 0.3s; border: 1px solid #ddd; }
-        .tag.active { background: var(--kgi-blue); color: white; border-color: var(--kgi-blue); }
+        .filter-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+        .tag { padding: 8px 16px; border-radius: 20px; background: #f0f0f0; font-size: 14px; cursor: pointer; border: 1px solid #ddd; transition: all 0.2s; }
+        .tag.active { background: var(--kgi-blue); color: white; border-color: var(--kgi-blue); box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
         
-        /* 表格樣式 */
-        .result-area { overflow-x: auto; margin-top: 10px; }
-        table { width: 100%; border-collapse: collapse; background: white; font-size: 14px; }
-        th { background: #f8f9fa; color: var(--kgi-blue); border-bottom: 2px solid var(--kgi-blue); padding: 10px; text-align: left; }
-        td { border-bottom: 1px solid #eee; padding: 12px 10px; }
-        .fund-name { font-weight: bold; color: #333; }
-        .code-box { background: #fff9e6; padding: 4px 8px; border-radius: 4px; font-family: monospace; font-weight: bold; color: #d9534f; border: 1px solid #ffeeba; }
+        .result-area { margin-top: 10px; background: white; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f8f9fa; color: var(--kgi-blue); border-bottom: 2px solid #eee; padding: 12px 8px; text-align: left; font-size: 13px; }
+        td { border-bottom: 1px solid #f0f0f0; padding: 15px 8px; vertical-align: middle; }
+        .fund-name { font-weight: 600; font-size: 15px; color: #2c3e50; margin-bottom: 4px; }
+        .code-box { background: #fff5f5; padding: 6px 10px; border-radius: 6px; font-family: 'Courier New', monospace; font-weight: 800; color: #e74c3c; border: 1px solid #feb2b2; display: inline-block; font-size: 16px; }
 
-        .btn-screenshot { background: #28a745; color: white; border: none; width: 100%; padding: 15px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
-        .btn-screenshot:active { background: #218838; }
-        .loading { text-align: center; color: #666; font-style: italic; }
+        .btn-screenshot { background: #27ae60; color: white; border: none; width: 100%; padding: 16px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; box-shadow: 0 4px 0 #1e8449; transition: all 0.1s; }
+        .btn-screenshot:active { transform: translateY(2px); box-shadow: 0 2px 0 #1e8449; }
+        .loading-overlay { text-align: center; padding: 20px; color: #666; }
     </style>
 </head>
 <body>
 
 <div class="container">
     <div class="header">
-        <h2 style="margin:0">凱基投信標的查詢</h2>
-        <small>實時連動 Google Sheets 資料庫</small>
+        <h2 style="margin:0; letter-spacing: 1px;">凱基投信標的查詢</h2>
+        <div style="font-size: 0.8rem; opacity: 0.8; margin-top: 5px;">理專專用代號工具</div>
     </div>
 
     <div class="card">
-        <label>1. 選擇銷售銀行</label>
-        <select id="bank-select" onchange="filterData()">
-            <option value="">載入中...</option>
-        </select>
+        <div id="loader" class="loading-overlay">⏳ 資料同步中，請稍候...</div>
+        
+        <div id="main-content" style="display:none;">
+            <label>📍 1. 選擇銷售銀行</label>
+            <select id="bank-select" onchange="filterData()">
+                <option value="">-- 請先選擇銀行 --</option>
+            </select>
 
-        <label>2. 快捷篩選 (可複選)</label>
-        <div class="filter-group" id="filter-tags">
-            <div class="tag" onclick="toggleTag(this, '後收')">後收 (NA/NB)</div>
-            <div class="tag" onclick="toggleTag(this, '配息')">配息型</div>
-            <div class="tag" onclick="toggleTag(this, 'USD')">美元</div>
-            <div class="tag" onclick="toggleTag(this, 'CNY')">人民幣</div>
+            <label>🔍 2. 快捷篩選標籤</label>
+            <div class="filter-group" id="filter-tags">
+                <div class="tag" onclick="toggleTag(this, '後收')">後收 (NA/NB)</div>
+                <div class="tag" onclick="toggleTag(this, '配息')">配息/月配</div>
+                <div class="tag" onclick="toggleTag(this, 'USD')">美元計價</div>
+                <div class="tag" onclick="toggleTag(this, 'CNY')">人民幣</div>
+            </div>
+
+            <label>📋 3. 代號查詢結果</label>
+            <div id="capture-area" class="result-area">
+                <table id="result-table">
+                    <thead>
+                        <tr>
+                            <th width="70%">基金名稱</th>
+                            <th width="30%">下單代號</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="2" style="text-align:center; color:#999; padding: 40px 0;">請由上方選擇銀行通路</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <button class="btn-screenshot" onclick="capture()">📸 產生截圖 (傳送給客戶)</button>
         </div>
-
-        <label>3. 查詢結果</label>
-        <div id="capture-area" class="result-area">
-            <table id="result-table">
-                <thead>
-                    <tr>
-                        <th>標的名稱</th>
-                        <th>下單代號</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td colspan="2" style="text-align:center; color:#999;">請先選擇銀行</td></tr>
-                </tbody>
-            </table>
-        </div>
-
-        <button class="btn-screenshot" onclick="capture()">📸 產生截圖傳送給客戶</button>
     </div>
 </div>
 
 <script>
-    // 您的 Google Sheets CSV 連結 (自動由 pubhtml 轉為 csv)
+    // 您的 Google Sheets CSV 連結
     const sheetUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQPtq_MZP0XovxUIGMOXCdplU4wrs-DOOlsbLYo2jn26slPRLYBUBv7qv31ND2POFcn5INrKQH1_a7S/pub?output=csv";
     
     let rawData = [];
     let activeFilters = new Set();
 
-    // 初始化：抓取資料
+    // 初始化讀取資料
     window.onload = function() {
         Papa.parse(sheetUrl, {
             download: true,
             header: true,
+            skipEmptyLines: true,
             complete: function(results) {
                 rawData = results.data;
+                console.log("資料讀取成功:", rawData[0]); // 偵錯用
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('main-content').style.display = 'block';
                 populateBanks();
+            },
+            error: function(err) {
+                document.getElementById('loader').innerHTML = "❌ 資料讀取失敗，請檢查網路或連結。";
             }
         });
     };
 
-    // 填入銀行選單
+    // 自動偵測銀行名稱（從第 6 欄開始）
     function populateBanks() {
         const select = document.getElementById('bank-select');
-        // 假設您的 CSV 第一欄是「銷售機構」，或動態抓取標題
+        if (rawData.length === 0) return;
+
         const headers = Object.keys(rawData[0]);
-        // 過濾掉非銀行欄位 (例如基金名稱、幣別等)
-        const banks = headers.slice(5); // 假設前5欄是基金屬性，之後是銀行
-        
-        select.innerHTML = '<option value="">請選擇銀行通路...</option>';
+        // 您試算表中的銀行從第 6 欄 (索引 5) 開始
+        const banks = headers.slice(5); 
+
         banks.forEach(bank => {
-            let opt = document.createElement('option');
-            opt.value = bank;
-            opt.innerHTML = bank;
-            select.appendChild(opt);
+            if(bank && !bank.includes('__')) { // 排除無效標頭
+                let opt = document.createElement('option');
+                opt.value = bank;
+                opt.text = bank;
+                select.add(opt);
+            }
         });
     }
 
@@ -123,20 +135,26 @@
         if (!bank) return;
 
         tbody.innerHTML = '';
+        let foundCount = 0;
         
         rawData.forEach(row => {
             const code = row[bank];
-            const name = row['基金名稱'] || row['主要基金'];
+            // 自動偵測基金名稱欄位
+            const name = row['基金名稱'] || row['主要基金'] || row['標的名稱'];
             
-            // 過濾邏輯：代號不可為空、不可為 X
-            if (!code || code.trim().toUpperCase() === 'X') return;
+            if (!name || !code) return;
 
-            // 標籤篩選邏輯
+            // 過濾掉代號為 X 或 空白
+            const cleanCode = code.trim().toUpperCase();
+            if (cleanCode === 'X' || cleanCode === '') return;
+
+            // 標籤篩選條件
             if (activeFilters.has('後收') && !name.includes('NA') && !name.includes('NB')) return;
-            if (activeFilters.has('配息') && !name.includes('月配') && !name.includes('季配')) return;
+            if (activeFilters.has('配息') && !name.includes('配') && !name.includes('RM')) return;
             if (activeFilters.has('USD') && !name.includes('美元') && !name.includes('R2')) return;
             if (activeFilters.has('CNY') && !name.includes('人民幣') && !name.includes('R3')) return;
 
+            foundCount++;
             let tr = document.createElement('tr');
             tr.innerHTML = `
                 <td><div class="fund-name">${name}</div></td>
@@ -145,18 +163,24 @@
             tbody.appendChild(tr);
         });
 
-        if (tbody.innerHTML === '') {
-            tbody.innerHTML = '<tr><td colspan="2" style="text-align:center;">此條件下無對應標的</td></tr>';
+        if (foundCount === 0) {
+            tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding: 40px 0;">此銀行無對應標的或已被篩選隱藏</td></tr>';
         }
     }
 
     // 截圖功能
     function capture() {
         const area = document.getElementById('capture-area');
-        html2canvas(area, { scale: 2 }).then(canvas => {
+        const bankName = document.getElementById('bank-select').value;
+        
+        html2canvas(area, { 
+            scale: 2,
+            useCORS: true,
+            backgroundColor: "#ffffff"
+        }).then(canvas => {
             const link = document.createElement('a');
-            link.download = `凱基代號查詢_${new Date().getTime()}.png`;
-            link.href = canvas.toDataURL();
+            link.download = `${bankName}_凱基代號查詢.png`;
+            link.href = canvas.toDataURL("image/png");
             link.click();
         });
     }
